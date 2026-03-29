@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Zero Waste Food System</title>
+  <style>
+    body { font-family: Arial; text-align: center; background:#f5f5f5; }
+    .card { border:1px solid #ccc; padding:10px; margin:10px; background:white; }
+    .green { background:#d4edda; }
+    .yellow { background:#fff3cd; }
+    .red { background:#f8d7da; }
+    button { margin:5px; padding:5px 10px; }
+    input { margin:5px; padding:5px; }
+  </style>
+</head>
+
+<body>
+
+<!-- LOGIN -->
+<div id="loginPage">
+  <h2>Login</h2>
+  <input id="email" placeholder="Email"><br>
+  <input id="password" type="password" placeholder="Password"><br>
+  <button onclick="login()">Login</button>
+</div>
+
+<!-- DASHBOARD -->
+<div id="dashboard" style="display:none;">
+  <h2>Dashboard</h2>
+
+  <button onclick="showSection('sell')">Sell Food</button>
+  <button onclick="showSection('get')">Get Food</button>
+
+  <!-- SELL FOOD -->
+  <div id="sell" style="display:none;">
+    <h3>Sell Food</h3>
+    <input id="name" placeholder="Food Name"><br>
+    <input id="quantity" placeholder="Quantity (grams)"><br>
+    <input id="type" placeholder="Type (veg/non-veg)"><br>
+    <input id="location" placeholder="Location"><br>
+    <input id="expiry" type="datetime-local"><br>
+    <button onclick="addFood()">Submit</button>
+  </div>
+
+  <!-- GET FOOD -->
+  <div id="get" style="display:none;">
+    <h3>Available Food Nearby</h3>
+    <div id="foodList"></div>
+  </div>
+</div>
+
+<script>
+
+// LOGIN
+function login() {
+  document.getElementById("loginPage").style.display = "none";
+  document.getElementById("dashboard").style.display = "block";
+}
+
+// SWITCH SECTIONS
+function showSection(section) {
+  document.getElementById("sell").style.display = "none";
+  document.getElementById("get").style.display = "none";
+
+  document.getElementById(section).style.display = "block";
+
+  if(section === "get") loadFood();
+}
+
+// ADD FOOD
+function addFood() {
+  let name = document.getElementById("name").value;
+  let quantity = document.getElementById("quantity").value;
+  let type = document.getElementById("type").value;
+  let location = document.getElementById("location").value;
+  let expiry = document.getElementById("expiry").value;
+
+  let foods = JSON.parse(localStorage.getItem("foods")) || [];
+
+  foods.push({ name, quantity, type, location, expiry });
+
+  localStorage.setItem("foods", JSON.stringify(foods));
+
+  alert("Food added successfully!");
+}
+
+// LOAD FOOD
+function loadFood() {
+  let foods = JSON.parse(localStorage.getItem("foods")) || [];
+  let html = "";
+
+  foods.forEach((food, index) => {
+    let now = new Date();
+    let exp = new Date(food.expiry);
+
+    let status = "Fresh";
+    let color = "green";
+
+    if (exp < now) {
+      status = "Expired";
+      color = "red";
+    }
+
+    // ALERT for near expiry
+    if ((exp - now) < 3600000 && exp > now) {
+      alert("⚠️ Food near expiry: " + food.name);
+      color = "yellow";
+      status = "Near Expiry";
+    }
+
+    html += `
+      <div class="card ${color}">
+        <h3>${food.name}</h3>
+        <p>Quantity: ${food.quantity}g</p>
+        <p>Type: ${food.type}</p>
+        <p>Location: ${food.location}</p>
+        <p>Status: ${status}</p>
+
+        ${
+          status === "Expired"
+            ? `
+          <button onclick="send(${index}, 'Biogas')">⚡ Biogas</button>
+          <button onclick="send(${index}, 'Animals')">🐖 Animals</button>
+          <button onclick="send(${index}, 'Fertilizer')">🌱 Fertilizer</button>
+        `
+            : `<button onclick="getFood()">Get Food</button>`
+        }
+      </div>
+    `;
+  });
+
+  document.getElementById("foodList").innerHTML = html;
+}
+
+// GET FOOD
+function getFood() {
+  alert("Food requested successfully!");
+}
+
+// SEND TO BIOGAS / ANIMALS
+function send(index, type) {
+  let foods = JSON.parse(localStorage.getItem("foods"));
+
+  let qty = foods[index].quantity;
+
+  // Biogas logic based on size
+  if(type === "Biogas") {
+    if(qty < 100) {
+      alert("Small amount → Low energy production");
+    } else {
+      alert("Large amount → High biogas energy ⚡");
+    }
+  }
+
+  foods[index].status = "Sent to " + type;
+
+  localStorage.setItem("foods", JSON.stringify(foods));
+
+  alert("Sent to " + type);
+  loadFood();
+}
+
+</script>
+
+</body>
+</html>
